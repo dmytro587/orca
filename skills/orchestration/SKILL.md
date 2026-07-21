@@ -170,6 +170,28 @@ orca terminal send --terminal <handle> --text "<task brief>" --enter --json
 
 Wait only for `tui-idle` when needed to avoid losing the prompt. Do not monitor task completion.
 
+Custom interactive Droid model/reasoning launch:
+
+Interactive Droid accepts `--settings <path>` (not `--model`/`--reasoning-effort`). For GPT-5.5 at High, create a temporary settings file:
+
+```json
+{
+  "model": "gpt-5.5",
+  "reasoningEffort": "high"
+}
+```
+
+For a full handoff, create the worktree without `--agent`, then launch with `droid --settings <temporary-settings-path>`:
+
+```bash
+orca worktree create --name <task-name> --no-parent --json
+orca terminal create --worktree id:<newWorktreeId> --title <task-name> --command "droid --settings <temporary-settings-path>" --json
+orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+orca terminal send --terminal <handle> --text "<task brief>" --enter --json
+```
+
+The temporary settings file must exist on the terminal host, so create it in an OS temporary directory in the target SSH/runtime environment (not `~/.factory/settings.json` or a tracked worktree file) and remove it once the TUI is idle so it does not linger. Do not send `--model` or `--reasoning-effort` with `orca terminal send`. Do not substitute `droid exec` when the user expects an interactive Droid terminal.
+
 `--no-parent` only controls Orca lineage; it does not choose the Git base. If the work should start from the repo default base, omit `--base-branch` so Orca uses that default, or explicitly pass the repo default base (`origin/main`, `origin/master`, or the `orca repo show --repo <selector> --json` value); never base it on the current feature branch unless the user explicitly asks for stacked work or "branch from current". Put current-branch context in the prompt instead.
 
 ## Worker Terminals
@@ -178,6 +200,14 @@ Choose the worker location before creating a terminal. `Fresh worker` means a fr
 
 ```bash
 orca terminal create --worktree active --title <task-name> --command "codex" --json
+orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+orca orchestration dispatch --task <task_id> --to <handle> --inject --json
+```
+
+For a supervised interactive Droid worker with a requested model or reasoning level, create the temporary settings file described in **Custom interactive Droid model/reasoning launch** on the target host before creating the terminal:
+
+```bash
+orca terminal create --worktree active --title <task-name> --command "droid --settings <temporary-settings-path>" --json
 orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
 orca orchestration dispatch --task <task_id> --to <handle> --inject --json
 ```

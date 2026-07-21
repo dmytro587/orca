@@ -134,6 +134,27 @@ describe('orchestration skill guidance', () => {
     expect(fullHandoffs).toContain('Do not monitor task completion.')
   })
 
+  it('documents interactive Droid model and reasoning configuration at launch', () => {
+    const skill = readSkill()
+    const workerTerminals = getSection(skill, 'Worker Terminals')
+
+    expect(skill).toContain('Custom interactive Droid model/reasoning launch')
+    expect(skill).toContain('`droid --settings <temporary-settings-path>`')
+    expect(skill).toContain('"model": "gpt-5.5"')
+    expect(skill).toContain('"reasoningEffort": "high"')
+    expect(workerTerminals).toContain(
+      'orca terminal create --worktree active --title <task-name> --command "droid --settings <temporary-settings-path>" --json'
+    )
+    expect(skill).toContain(
+      'Do not send `--model` or `--reasoning-effort` with `orca terminal send`.'
+    )
+    expect(skill).toContain(
+      'Do not substitute `droid exec` when the user expects an interactive Droid terminal.'
+    )
+    expect(skill).toContain('The temporary settings file must exist on the terminal host')
+    expect(skill).toContain('remove it once the TUI is idle so it does not linger')
+  })
+
   it('clarifies sidebar lineage for same-worktree orchestrated workers', () => {
     const skill = readSkill()
     const workerTerminals = getSection(skill, 'Worker Terminals')

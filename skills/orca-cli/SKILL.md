@@ -64,6 +64,27 @@ orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
 orca terminal send --terminal <handle> --text "<task brief>" --enter --json
 ```
 
+Custom interactive Droid model/reasoning launch:
+
+Interactive Droid accepts `--settings <path>` (not `--model`/`--reasoning-effort`). For GPT-5.5 at High, create a temporary settings file:
+
+```json
+{
+  "model": "gpt-5.5",
+  "reasoningEffort": "high"
+}
+```
+
+Launch with `droid --settings <temporary-settings-path>`:
+
+```bash
+orca terminal create --worktree active --title <task-name> --command "droid --settings <temporary-settings-path>" --json
+orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+orca terminal send --terminal <handle> --text "<task brief>" --enter --json
+```
+
+For a new-worktree handoff, create the worktree without `--agent`, then use the same command with `--worktree id:<newWorktreeId>`. The temporary settings file must exist on the terminal host, so create it in an OS temporary directory in the target SSH/runtime environment (not `~/.factory/settings.json` or a tracked worktree file) and remove it once the TUI is idle so it does not linger. Do not send `--model` or `--reasoning-effort` with `orca terminal send`. Do not substitute `droid exec` when the user expects an interactive Droid terminal.
+
 Existing-terminal handoff:
 
 ```bash
@@ -175,7 +196,8 @@ Terminal rules:
 - Use `terminal send` only for direct terminal input or one-off prompts where no task state, inbox, or reply tracking is needed.
 - For structured coordination, invoke the `orchestration` skill; it uses `orca orchestration ...` commands for messages, handoffs, task DAGs, dispatches, inbox/reply flows, and coordinator loops.
 - Use `terminal create --worktree active --command "<agent>"` for a fresh agent in the current worktree. Use `worktree create --agent <agent>` only for a separate checkout.
-- Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Gemini, and Codex; always pass `--timeout-ms`.
+- For interactive Droid requests with a specific model or reasoning level, use the **Custom interactive Droid model/reasoning launch** instead of bare `droid`, so configuration reaches the process at startup.
+- Use `terminal wait --for tui-idle` for agent CLIs such as Claude Code, Gemini, Codex, and Droid; always pass `--timeout-ms`.
 - Terminal handles are runtime-scoped. If Orca restarts or returns `terminal_handle_stale`, reacquire with `terminal list`.
 - For long output, use cursor reads. After a limited tail preview, page from `oldestCursor`; after a cursor read, continue with `nextCursor` while `limited` is true and `nextCursor !== latestCursor`.
 - `--direction horizontal` splits left/right. `--direction vertical` splits top/bottom.
